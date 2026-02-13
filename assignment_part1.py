@@ -322,3 +322,14 @@ def update_status(task_id: int, status_update: StatusUpdate, db: Session = Depen
     db.refresh(task_toup)
 
     return task_toup
+
+from typing import List
+from sqlalchemy import func
+
+#
+@app.get("/api/tasks/like/{key}", response_model=List[response_task])
+def search_tasks(key: Optional[str]=None, db: Session = Depends(get_db)):
+    
+    tasks = db.query(TaskDB).filter(TaskDB.title.ilike(f"%{key}%")).all()
+    
+    return tasks
