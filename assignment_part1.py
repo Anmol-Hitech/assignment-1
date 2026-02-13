@@ -191,7 +191,32 @@ def get_spec_task(task_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail={"message": "No such task with title id found"})
     return task
 
+@app.get("/api/tasks/like", response_model=List[response_task])
+def search_tasks(
+    key: Optional[str] = None, 
+    start: Optional[str] = None, 
+    end: Optional[str] = None, 
+    search: Optional[str] = None, 
+    db: Session = Depends(get_db)
+):
+    query = db.query(TaskDB)
 
+    if start:
+        return query.filter(TaskDB.title.ilike(f"{start}%")).all()
+
+    if end:
+        return query.filter(TaskDB.title.ilike(f"%{end}")).all()
+
+    if search:
+        return query.filter(
+            TaskDB.title.ilike(f"%{search}%") & 
+            TaskDB.description.ilike(f"%{search}%")
+        ).all()
+
+    if key:
+        return query.filter(TaskDB.title.ilike(f"%{key}%")).all()
+    
+    return []
 @app.put("/api/tasks/{task_id}", response_model=response_task)
 def update_task(task_id: int, task: task_update, db: Session = Depends(get_db)):
 
@@ -322,14 +347,3 @@ def update_status(task_id: int, status_update: StatusUpdate, db: Session = Depen
     db.refresh(task_toup)
 
     return task_toup
-
-from typing import List
-from sqlalchemy import func
-
-#
-@app.get("/api/tasks/like/{key}", response_model=List[response_task])
-def search_tasks(key: Optional[str]=None, db: Session = Depends(get_db)):
-    
-    tasks = db.query(TaskDB).filter(TaskDB.title.ilike(f"%{key}%")).all()
-    
-    return tasks
